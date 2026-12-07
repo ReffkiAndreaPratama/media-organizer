@@ -32,9 +32,12 @@ try {
 
     New-Item -ItemType File -Path (Join-Path $tmp 'Inception.2010.1080p.BluRay.x264-GROUP.mkv') -Force | Out-Null
     New-Item -ItemType File -Path (Join-Path $tmp 'Breaking.Bad.S01E02.720p.HDTV.mkv') -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $tmp 'Inception.2010.1080p.BluRay.x264-GROUP.mkv') -Value 'movie sample content' -Encoding UTF8
+    Set-Content -LiteralPath (Join-Path $tmp 'Breaking.Bad.S01E02.720p.HDTV.mkv') -Value 'episode sample content, a bit longer' -Encoding UTF8
 
     Test-Item 'preview JSON classifies a movie and a series episode' {
-        $plan = @(& $Organizer -Path $tmp -Json | ConvertFrom-Json)
+        $plan = (& $Organizer -Path $tmp -Json | ConvertFrom-Json)
+        $plan = @($plan)
         if ($plan.Count -ne 2) { throw "expected 2 plan items, got $($plan.Count)" }
         $film = $plan | Where-Object { $_.Jenis -eq 'film' }
         $serial = $plan | Where-Object { $_.Jenis -eq 'serial' }
