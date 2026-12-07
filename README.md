@@ -58,3 +58,16 @@ Media/
 
 - Penamaan berbasis pola nama file (tanpa metadata internet/TMDb).
 - Satu folder kerja per jalan; jalankan per folder koleksi.
+
+## Metadata TMDb (opsional)
+
+Dengan API key TMDb, judul & tahun diambil dari database film resmi (butuh internet):
+
+```powershell
+.\organize.ps1 -Path "D:\Media" -TmdbKey "API_KEY" 
+.\organize.ps1 -Path "D:\Media" -TmdbKey "API_KEY" -TmdbBase "https://api.themoviedb.org/3"
+```
+
+Contoh: `inception.mkv` (tanpa tahun) menjadi `Film\Inception (2010)\Inception (2010).mkv`.
+Jika TMDb tidak bisa dihubungi, organizer tetap jalan memakai nama file (peringatan di stderr,
+keluaran JSON tetap valid). Dapatkan key gratis di themoviedb.org.

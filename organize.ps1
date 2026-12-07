@@ -3,7 +3,9 @@ param(
     [string]$Path,
     [switch]$Apply,
     [switch]$Duplicates,
-    [switch]$Json
+    [switch]$Json,
+    [string]$TmdbKey = '',
+    [string]$TmdbBase = 'https://api.themoviedb.org/3'
 )
 
 # Media Organizer - rapikan nama film/serial menjadi folder yang rapi.
@@ -49,6 +51,26 @@ function Get-TitleCase {
     return ($out -join ' ')
 }
 
+function Get-TmdbInfo {
+    param([string]$Title, [string]$Year)
+    if (-not $TmdbKey -or -not $Title) { return $null }
+    try {
+        $query = [uri]::EscapeDataString($Title)
+        $url = "$($TmdbBase.TrimEnd('/'))/search/movie?api_key=$TmdbKey&query=$query&language=id"
+        if ($Year) { $url += "&year=$Year" }
+        $resp = Invoke-RestMethod -Uri $url -TimeoutSec 10
+        $hit = @($resp.results) | Select-Object -First 1
+        if (-not $hit) { return $null }
+        $foundYear = $Year
+        if ($hit.release_date) { $foundYear = ([string]$hit.release_date).Substring(0, 4) }
+        return @{ title = [string]$hit.title; year = $foundYear }
+    } catch {
+        # stderr: jangan mengotori keluaran JSON
+        [Console]::Error.WriteLine("  (TMDb gagal untuk '$Title': $($_.Exception.Message))")
+        return $null
+    }
+}
+
 function Get-MediaInfo {
     param([System.IO.FileInfo]$File)
     $clean = Get-CleanTitle -Name $File.Name
@@ -78,6 +100,13 @@ function Get-MediaInfo {
     }
     $title = (Get-TitleCase -Text $titlePart.Trim(' ', '-')).Trim()
     if (-not $title) { $title = (Get-TitleCase -Text $clean) }
+
+    # metadata dari TMDb (opsional, butuh -TmdbKey)
+    $meta = Get-TmdbInfo -Title (Get-CleanTitle -Name $File.Name) -Year $year
+    if ($meta -and $meta.title) {
+        $title = $meta.title
+        $year = $meta.year
+    }
 
     $folderName = $title
     if ($year) { $folderName = "$title ($year)" }
@@ -166,7 +195,7 @@ if ($Duplicates) {
 
 # ---------------------------------------------------------------- tampilkan / terapkan
 if ($Json) {
-    $plan | Select-Object File, Jenis, Tujuan | ConvertTo-Json
+    ConvertTo-Json -InputObject @($plan | Select-Object File, Jenis, Tujuan) -Depth 5
     return
 }
 
